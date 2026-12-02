@@ -1,9 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { obtenerItems } from '../services/api.js'
+import { obtenerItems, eliminarItem } from '../services/api.js'
 
 // Aviso que enviaremos a App.vue con el id del item elegido
-const emit = defineEmits(['ver-detalle'])
+const emit = defineEmits(['ver-detalle', 'nuevo', 'editar', 'eliminado'])
 
 const items = ref([])
 const meta = ref(null)
@@ -44,12 +44,34 @@ function irAPagina(numero) {
   cargarItems()
 }
 
+async function borrar(item) {
+  const confirmado = confirm(`¿Eliminar "${item.name}"? Esta acción no se puede deshacer.`)
+  if (!confirmado) return
+
+  try {
+    await eliminarItem(item.id)
+
+    // Si era el único item de la página, regresamos a la anterior
+    if (items.value.length === 1 && pagina.value > 1) {
+      pagina.value--
+    }
+
+    await cargarItems()
+    emit('eliminado')
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
 onMounted(cargarItems)
 </script>
 
 <template>
   <div class="items-card">
-    <h2>Mis items</h2>
+    <div class="encabezado">
+      <h2>Mis items</h2>
+      <button @click="emit('nuevo')" class="btn-principal">+ Nuevo item</button>
+    </div>
 
     <form @submit.prevent="buscar" class="buscador">
       <input v-model="busqueda" type="search" placeholder="Buscar por nombre" />
@@ -77,7 +99,11 @@ onMounted(cargarItems)
             <td>${{ Number(item.price).toFixed(2) }}</td>
             <td>{{ item.quantity }}</td>
             <td>
-              <button @click="emit('ver-detalle', item.id)" class="btn-detalle">Ver detalle</button>
+              <div class="acciones">
+                <button @click="emit('ver-detalle', item.id)" class="btn-detalle">Ver detalle</button>
+                <button @click="emit('editar', item)" class="btn-detalle">Editar</button>
+                <button @click="borrar(item)" class="btn-eliminar">Eliminar</button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -98,7 +124,7 @@ onMounted(cargarItems)
 
 <style scoped>
 .items-card {
-  width: 560px;
+  width: 680px;
   background: #1e1e26;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 16px;
@@ -106,9 +132,16 @@ onMounted(cargarItems)
   box-sizing: border-box;
 }
 
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
 h2 {
   color: #fff;
-  margin: 0 0 20px 0;
+  margin: 0;
   font-size: 20px;
 }
 
@@ -189,8 +222,18 @@ td {
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-td:last-child {
-  text-align: right;
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.btn-eliminar {
+  background: transparent;
+  color: #ff4d4d;
+  border: 1px solid rgba(255, 77, 77, 0.4);
+  padding: 6px 10px;
+  font-size: 13px;
 }
 
 .paginacion {
@@ -221,7 +264,7 @@ td:last-child {
   color: #ff4d4d;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .items-card {
     width: calc(100vw - 32px);
     padding: 20px;
@@ -234,6 +277,10 @@ td:last-child {
   .paginacion {
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .acciones {
+    flex-direction: column;
   }
 }
 </style>
