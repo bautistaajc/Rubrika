@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { obtenerItems, eliminarItem } from '../services/api.js'
+import { enLinea } from '../services/conexion.js'
 
 // Aviso que enviaremos a App.vue con el id del item elegido
 const emit = defineEmits(['ver-detalle', 'nuevo', 'editar', 'eliminado'])
@@ -63,6 +64,13 @@ async function borrar(item) {
   }
 }
 
+// Cuando vuelve Internet, pedimos la lista otra vez para ver datos nuevos
+watch(enLinea, (hayConexion) => {
+  if (hayConexion) {
+    cargarItems()
+  }
+})
+
 onMounted(cargarItems)
 </script>
 
@@ -70,8 +78,9 @@ onMounted(cargarItems)
   <div class="items-card">
     <div class="encabezado">
       <h2>Mis items</h2>
-      <button @click="emit('nuevo')" class="btn-principal">+ Nuevo item</button>
+      <button @click="emit('nuevo')" :disabled="!enLinea" class="btn-principal">+ Nuevo item</button>
     </div>
+    <small v-if="!enLinea" class="aviso-botones">Para crear, editar o eliminar necesitas conexión.</small>
 
     <form @submit.prevent="buscar" class="buscador">
       <input v-model="busqueda" type="search" placeholder="Buscar por nombre" />
@@ -101,8 +110,8 @@ onMounted(cargarItems)
             <td>
               <div class="acciones">
                 <button @click="emit('ver-detalle', item.id)" class="btn-detalle">Ver detalle</button>
-                <button @click="emit('editar', item)" class="btn-detalle">Editar</button>
-                <button @click="borrar(item)" class="btn-eliminar">Eliminar</button>
+                <button @click="emit('editar', item)" :disabled="!enLinea" class="btn-detalle">Editar</button>
+                <button @click="borrar(item)" :disabled="!enLinea" class="btn-eliminar">Eliminar</button>
               </div>
             </td>
           </tr>
@@ -143,6 +152,13 @@ h2 {
   color: #fff;
   margin: 0;
   font-size: 20px;
+}
+
+.aviso-botones {
+  display: block;
+  color: #f5c451;
+  font-size: 12px;
+  margin: -8px 0 16px 0;
 }
 
 .buscador {
@@ -270,7 +286,14 @@ td {
     padding: 20px;
   }
 
-  .buscador {
+  .aviso-botones {
+  display: block;
+  color: #f5c451;
+  font-size: 12px;
+  margin: -8px 0 16px 0;
+}
+
+.buscador {
     flex-wrap: wrap;
   }
 

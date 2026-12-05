@@ -5,6 +5,7 @@ import PerfilUsuario from './components/PerfilUsuario.vue'
 import ListaItems from './components/ListaItems.vue'
 import DetalleItem from './components/DetalleItem.vue'
 import FormularioItem from './components/FormularioItem.vue'
+import { enLinea } from './services/conexion.js'
 
 const token = ref(localStorage.getItem('token'))
 const itemSeleccionado = ref(null)
@@ -18,6 +19,12 @@ function alIniciarSesion(nuevoToken) {
 
 function alCerrarSesion() {
   localStorage.removeItem('token')
+
+  // Borra las respuestas guardadas de la API para que nadie más las vea
+  if ('caches' in window) {
+    caches.delete('api-rubrika')
+  }
+
   token.value = null
   itemSeleccionado.value = null
   cerrarFormulario()
@@ -59,30 +66,36 @@ function alEliminar() {
 </script>
 
 <template>
-  <div v-if="token" class="contenido">
-    <PerfilUsuario :key="recargarPerfil" @sesion-cerrada="alCerrarSesion" />
+  <div class="contenido">
+    <p v-if="!enLinea" class="aviso-offline">
+      Sin conexión. Estás viendo los últimos datos guardados.
+    </p>
 
-    <FormularioItem
-      v-if="mostrarFormulario"
-      :item="itemEditando"
-      @guardado="alGuardar"
-      @cancelar="cerrarFormulario"
-    />
-    <DetalleItem
-      v-else-if="itemSeleccionado"
-      :id="itemSeleccionado"
-      @volver="volverALista"
-    />
-    <ListaItems
-      v-else
-      @ver-detalle="verDetalle"
-      @nuevo="nuevoItem"
-      @editar="editarItem"
-      @eliminado="alEliminar"
-    />
+    <template v-if="token">
+      <PerfilUsuario :key="recargarPerfil" @sesion-cerrada="alCerrarSesion" />
+
+      <FormularioItem
+        v-if="mostrarFormulario"
+        :item="itemEditando"
+        @guardado="alGuardar"
+        @cancelar="cerrarFormulario"
+      />
+      <DetalleItem
+        v-else-if="itemSeleccionado"
+        :id="itemSeleccionado"
+        @volver="volverALista"
+      />
+      <ListaItems
+        v-else
+        @ver-detalle="verDetalle"
+        @nuevo="nuevoItem"
+        @editar="editarItem"
+        @eliminado="alEliminar"
+      />
+    </template>
+
+    <LoginForm v-else @sesion-iniciada="alIniciarSesion" />
   </div>
-
-  <LoginForm v-else @sesion-iniciada="alIniciarSesion" />
 </template>
 
 <style>
@@ -102,5 +115,15 @@ body {
   align-items: center;
   gap: 20px;
   padding: 32px 0;
+}
+
+.aviso-offline {
+  margin: 0;
+  background: #fff3cd;
+  color: #664d03;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
 }
 </style>
